@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CaféControl Gestión v10.6 (FIFO + Marca en Lotes y Mermas)</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f5f5f4;
+      color: #292524;
+      min-height: 100vh;
+      line-height: 1.4;
+      font-size: 13px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background-color: #1c1917;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { font-size: 26px; }
+    .brand h1 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .brand p { font-size: 12px; color: #a8a29e; }
+
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: #292524;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #44403c;
+      font-size: 11px;
+      font-weight: 600;
+      color: #e7e5e4;
+    }
+    .btn-dark {
+      font-size: 12px;
+      background-color: #44403c;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+    .btn-dark:hover { background-color: #57534e; }
+    .btn-git { background-color: #059669; }
+    .btn-git:hover { background-color: #047857; }
+    .hidden { display: none !important; }
+
+    nav { background-color: #ffffff; border-bottom: 1px solid #e7e5e4; }
+    .nav-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 11px 12px;
+      font-size: 13px;
+      color: #57534e;
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .nav-btn:hover { color: #1c1917; }
+    .tab-active { border-bottom-color: #d97706; color: #b45309; font-weight: 700; }
+
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 16px; }
+    .grid-sidebar {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .kpi-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+    .kpi-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    @media (max-width: 960px) {
+      .grid-sidebar, .grid-2 { grid-template-columns: 1fr; }
+      .kpi-grid-4, .kpi-grid-5 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background-color: #ffffff;
+      border-radius: 10px;
+      border: 1px solid #e7e5e4;
+      padding: 14px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 18px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+
+    .card {
+      background-color: #ffffff;
+      border-radius: 12px;
+      border: 1px solid #e7e5e4;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      padding: 20px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: #1c1917; }
+    .card-subtitle { font-size: 12px; color: #78716c; margin-top: 2px; }
+
+    .import-banner {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    label.field-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #44403c; }
+    input[type="text"], input[type="number"], input[type="password"], input[type="date"], select.input-ctrl, textarea.input-ctrl {
+      width: 100%;
+      border: 1px solid #d6d3d1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      background-color: #ffffff;
+      font-family: inherit;
+    }
+    .btn-primary { width: 100%; background-color: #059669; color: #ffffff; border: none; font-weight: 700; padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .btn-primary:hover { background-color: #047857; }
+    .btn-stone { width: 100%; background-color: #1c1917; color: #ffffff; border: none; font-weight: 700; padding: 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .btn-stone:hover { background-color: #292524; }
+    .btn-outline { background-color: #ffffff; color: #292524; border: 1px solid #d6d3d1; font-weight: 600; padding: 8px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .btn-outline:hover { background-color: #fafaf9; }
+    .btn-amber-sm { background-color: #d97706; color: #ffffff; border: none; padding: 7px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; border-radius: 4px; border: 1px solid #d6d3d1; background: #fff; cursor: pointer; }
+    .btn-xs-danger { border-color: #fca5a5; color: #dc2626; background: #fff5f5; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 23, 0.85);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 440px;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.25);
+    }
+
+    .recipe-box { background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; }
+    .recipe-row { display: grid; grid-template-columns: 1fr 90px 28px; gap: 6px; align-items: center; }
+    .info-box { background-color: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px; font-size: 12px; color: #1e40af; }
+    .balance-asset { background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .balance-equity { background-color: #fafaf9; border: 1px solid #e7e5e4; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .bal-line { display: flex; justify-content: space-between; align-items: center; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { background-color: #fafaf9; color: #57534e; font-size: 10px; text-transform: uppercase; padding: 8px; border-bottom: 1px solid #e7e5e4; }
+    td { padding: 8px; border-bottom: 1px solid #f5f5f4; vertical-align: middle; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-red { color: #dc2626; }
+    .text-green { color: #059669; }
+    .text-amber { color: #b45309; }
+    .text-muted { color: #78716c; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
+    .badge-amber { background-color: #fef3c7; color: #92400e; }
+  </style>
+</head>
+<body>
+
+  <!-- MODAL DE CONFIGURACIÓN / SINCRONIZACIÓN DIRECTA CON GITHUB -->
+  <div id="gitModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3 style="font-size: 18px; font-weight: 800; color: #1c1917; margin-bottom: 4px;">⚙️ Sincronización Directa con GitHub</h3>
+      <p style="font-size: 12px; color: #78716c; margin-bottom: 14px;">
+        Al iniciar se descarga automáticamente desde GitHub. Si cargás tu token, cada cambio que hagas se sube solo en segundos sin pasos manuales.
+      </p>
+      <div class="stack-sm">
+        <div>
+          <label class="field-label">Gist ID (sincronización principal)</label>
+          <input type="text" id="gitGistIdInput" placeholder="170129f3edd1e0266cf2f6a3ee8155e4">
+        </div>
+        <div>
+          <label class="field-label">GitHub Personal Access Token (para auto-guardado directo)</label>
+          <input type="password" id="gitTokenInput" placeholder="ghp_... / github_pat_...">
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Usuario / Owner (fallback repo)</label>
+            <input type="text" id="gitOwnerInput" placeholder="salentocafeteria-jpg">
+          </div>
+          <div>
+            <label class="field-label">Repositorio (fallback repo)</label>
+            <input type="text" id="gitRepoInput" placeholder="Cafeteria-control-POS">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Ruta del archivo (fallback repo)</label>
+            <input type="text" id="gitPathInput" placeholder="data/db.json">
+          </div>
+          <div>
+            <label class="field-label">Rama (Branch)</label>
+            <input type="text" id="gitBranchInput" placeholder="main">
+          </div>
+        </div>
+      </div>
+      <div id="gitStatusMessage" style="margin-top: 12px; font-size: 12px; border-radius: 6px; padding: 8px; background: #f5f5f4; display: none;"></div>
+      <div style="margin-top: 16px; display: flex; gap: 8px;">
+        <button type="button" onclick="closeGitModal()" class="btn-outline" style="flex: 1;">Cerrar</button>
+        <button type="button" onclick="saveGitAndPushNow()" class="btn-primary" style="flex: 2;">💾 Guardar y Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRODUCTOS NUEVOS DETECTADOS EN ADICIONES -->
+  <div id="unregisteredProductsModal" class="modal-overlay hidden">
+    <div class="modal-card" style="max-width: 600px;">
+      <h3 style="font-size: 17px; font-weight: 800; color: #1c1917; margin-bottom: 6px;">🆕 Productos nuevos detectados en Adiciones</h3>
+      <p style="font-size: 12px; color: #78716c; margin-bottom: 12px;">
+        Estos productos aparecieron en el archivo importado pero todavía no están en tu lista de <strong>Productos y Costos</strong>. Seleccioná cuáles querés agregar ahora para luego editarles la receta o el tipo de stock.
+      </p>
+      <div class="table-wrap" style="max-height: 280px; border: 1px solid #e7e5e4; border-radius: 8px; margin-bottom: 14px;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 36px;" class="text-center"><input type="checkbox" id="unregSelectAll" checked onchange="toggleAllUnregistered(this.checked)"></th>
+              <th>Producto</th>
+              <th class="text-right">Unid. detectadas</th>
+              <th class="text-right">Precio prom.</th>
+            </tr>
+          </thead>
+          <tbody id="unregisteredProductsBody"></tbody>
+        </table>
+      </div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button type="button" onclick="closeUnregisteredModal()" class="btn-outline">Omitir por ahora</button>
+        <button type="button" onclick="addSelectedUnregisteredProducts()" class="btn-primary" style="width: auto; padding: 9px 16px;">+ Agregar seleccionados</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL JSON -->
+  <div id="jsonTextModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 6px;">📋 Respaldo JSON Local</h3>
+      <textarea id="jsonRawTextarea" rows="10" class="input-ctrl" style="font-family: monospace; font-size: 11px;"></textarea>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <button type="button" onclick="downloadJsonFile()" class="btn-primary">⬇️ Descargar db.json</button>
+        <button type="button" onclick="document.getElementById('jsonTextModal').classList.add('hidden')" class="btn-stone">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">☕</span>
+        <div>
+          <h1>CaféControl Gestión <span style="font-size: 11px; background: #d97706; color: #fff; padding: 2px 7px; border-radius: 4px;">v10.6 Auto-Git</span></h1>
+          <p>Excel/Fudo · FIFO · Gastos Categorizados · P&amp;L</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="sync-pill" id="gitAutoSyncBadge">⏳ Conectando Git...</div>
+        <button type="button" onclick="loadFromGitHub(false)" class="btn-dark" title="Descargar última versión desde GitHub">🔄 Traer Git</button>
+        <button type="button" onclick="openGitModal()" class="btn-dark btn-git">⚙️ Config / Subir Git</button>
+        <button type="button" onclick="exportLocalJsonFallback()" class="btn-dark">💾 JSON</button>
+        <label class="btn-dark" style="cursor: pointer;">
+          📂 Importar JSON
+          <input type="file" id="importJsonFile" accept=".json" onchange="importJsonBackup(event)" class="hidden">
+        </label>
+      </div>
+    </div>
+
+    <nav>
+      <div class="nav-inner">
+        <button type="button" onclick="switchTab('stock')" id="tab-stock" class="nav-btn tab-active">1. Stocks</button>
+        <button type="button" onclick="switchTab('products')" id="tab-products" class="nav-btn">2. Productos y Costos</button>
+        <button type="button" onclick="switchTab('expenses')" id="tab-expenses" class="nav-btn">3. Gastos</button>
+        <button type="button" onclick="switchTab('finance')" id="tab-finance" class="nav-btn">4. Balance y P&amp;L</button>
+        <button type="button" onclick="switchTab('sales')" id="tab-sales" class="nav-btn">5. Ventas Subidas</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="import-banner">
+      <div>
+        <div style="font-weight: 800; font-size: 14px; color: #92400e;">📊 Importar Ventas Diarias (Excel Fudo / CSV)</div>
+        <p id="salesImportSummary" style="font-size: 12px; color: #78350f; margin-top: 2px;">
+          Sin archivo cargado aún.
+        </p>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <label class="btn-amber-sm" style="cursor: pointer; padding: 9px 14px;">
+          ⬆️ Subir Excel / CSV
+          <input type="file" id="salesExcelInput" accept=".xlsx,.xls,.csv" onchange="handleSalesFileUpload(event)" class="hidden">
+        </label>
+        <button type="button" onclick="clearImportedSales()" class="btn-outline">Limpiar Ventas</button>
+      </div>
+    </div>
+
+    <!-- 1) STOCKS (FIFO) -->
+    <section id="view-stock" class="grid-sidebar">
+      <div class="stack">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 10px;">Registrar Compra (Lote FIFO)</h2>
+          <form onsubmit="return registerPurchase(event);" class="stack-sm">
+            <div>
+              <label class="field-label">Ítem Comprado</label>
+              <select id="purchaseItemSelect" required class="input-ctrl"></select>
+            </div>
+            <div>
+              <label class="field-label">Marca (opcional, por lote)</label>
+              <input type="text" id="purchaseBrand" placeholder="Ej: La Serenísima / Ilolay / Cabrales" class="input-ctrl">
+            </div>
+            <div>
+              <label class="field-label">Fecha y Hora de Ingreso (orden FIFO)</label>
+              <input type="datetime-local" id="purchaseDateTime" required class="input-ctrl">
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label">Cantidad</label>
+                <input type="number" id="purchaseQty" required min="0.01" step="0.01">
+              </div>
+              <div>
+                <label class="field-label">Costo Total (ARS)</label>
+                <input type="number" id="purchaseTotalCost" required min="0.01" step="0.01">
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">+ Ingresar Lote</button>
+          </form>
+        </div>
+
+        <div class="card" style="border-color: #fca5a5; background: #fff5f5;">
+          <h2 class="card-title" style="color: #991b1b; margin-bottom: 10px;">🗑️ Registrar Desperdicio / Baja</h2>
+          <form onsubmit="return registerWaste(event);" class="stack-sm">
+            <div>
+              <label class="field-label">Ítem</label>
+              <select id="wasteItemSelect" required onchange="syncWasteBrandOptions()" class="input-ctrl"></select>
+            </div>
+            <div>
+              <label class="field-label">Marca del lote a dar de baja</label>
+              <select id="wasteBrandSelect" required onchange="updateWasteStockHint()" class="input-ctrl"></select>
+              <small id="wasteBrandStockHint" style="display:block;margin-top:4px;font-size:11px;color:#7f1d1d;font-weight:600;"></small>
+            </div>
+            <div>
+              <label class="field-label">Cantidad</label>
+              <input type="number" id="wasteQty" required min="0.01" step="0.01">
+            </div>
+            <div>
+              <label class="field-label">Motivo</label>
+              <input type="text" id="wasteReason" required placeholder="Ej: Vencimiento / Rotura">
+            </div>
+            <button type="submit" class="btn-stone" style="background-color: #dc2626;">Registrar en P&amp;L</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" id="stockElementFormTitle" style="margin-bottom: 10px;">Agregar Elemento Stock</h2>
+          <form onsubmit="return saveStockElement(event);" class="stack-sm">
+            <input type="hidden" id="editStockElementId">
+            <div>
+              <label class="field-label">Tipo</label>
+              <select id="stockElementKind" onchange="toggleStockElementKindUI()" class="input-ctrl">
+                <option value="ingredient">Ingrediente</option>
+                <option value="product_unit">Producto Unidad</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Nombre</label>
+              <input type="text" id="ingName" required>
+            </div>
+            <div id="stockUnitFieldsRow" class="form-grid-2">
+              <div>
+                <label class="field-label">Unidad</label>
+                <select id="ingUnit" class="input-ctrl">
+                  <option value="g">Gramos (g)</option>
+                  <option value="ml">Mililitros (ml)</option>
+                  <option value="u">Unidades (u)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Stock Mínimo</label>
+                <input type="number" id="ingMinStock" required min="0" value="200">
+              </div>
+            </div>
+            <div id="stockProductPriceRow" class="hidden">
+              <div>
+                <label class="field-label">Stock Mínimo (u)</label>
+                <input type="number" id="stockProdMin" min="0" value="5">
+              </div>
+            </div>
+            <button type="submit" id="stockElementSubmitBtn" class="btn-stone">Crear Elemento</button>
+            <button type="button" id="stockElementCancelBtn" onclick="resetStockElementForm()" class="btn-outline hidden">Cancelar</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 12px;">Stock y Lotes Activos (FIFO)</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ítem</th>
+                  <th>Categoría</th>
+                  <th class="text-right">Stock</th>
+                  <th class="text-right">Valuación</th>
+                  <th>Lotes</th>
+                  <th class="text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="stockTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 10px;">Historial Desperdicios</h3>
+          <div class="table-wrap" style="max-height: 220px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Ítem</th>
+                  <th>Marca</th>
+                  <th class="text-right">Cant</th>
+                  <th>Motivo</th>
+                  <th class="text-right">Costo</th>
+                  <th class="text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="wasteHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom: 10px;">Historial Compras</h3>
+          <div class="table-wrap" style="max-height: 220px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Ítem</th>
+                  <th>Marca</th>
+                  <th>Categoría</th>
+                  <th class="text-right">Comprado</th>
+                  <th class="text-right">Remanente</th>
+                  <th class="text-right">Total</th>
+                  <th class="text-right">Unitario</th>
+                  <th class="text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="purchasesHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2) PRODUCTOS Y COSTOS -->
+    <section id="view-products" class="hidden grid-sidebar">
+      <div class="card">
+        <h2 class="card-title" id="prodFormTitle" style="margin-bottom: 12px;">Nuevo Producto</h2>
+        <form onsubmit="return saveProduct(event);" class="stack-sm">
+          <input type="hidden" id="editProdId">
+          <div>
+            <label class="field-label">Nombre del Producto (debe coincidir con el Excel)</label>
+            <input type="text" id="prodName" required placeholder="Ej: Café con Leche / Latte">
+          </div>
+          <div>
+            <label class="field-label">Precio de Referencia (ARS)</label>
+            <input type="number" id="prodPrice" required min="0" step="0.01">
+          </div>
+          <div>
+            <label class="field-label">Tipo de Costeo</label>
+            <select id="prodType" onchange="toggleProductTypeUI()" class="input-ctrl">
+              <option value="recipe">Por Ingredientes / Receta (FIFO)</option>
+              <option value="unit">Por Unidad Directa (FIFO)</option>
+            </select>
+          </div>
+          <div id="recipeBuilder" class="recipe-box stack-sm">
+            <p style="font-size: 12px; font-weight: 700; color: #78350f;">Receta:</p>
+            <div id="recipeRows" class="stack-sm"></div>
+            <button type="button" onclick="addRecipeRow()" class="btn-amber-sm">+ Agregar Ingrediente</button>
+          </div>
+          <div id="unitInfoBox" class="info-box hidden">Control por unidades enteras desde Stock (FIFO).</div>
+          <button type="submit" id="prodSubmitBtn" class="btn-stone">Guardar Producto</button>
+          <button type="button" id="prodCancelBtn" onclick="resetProductForm()" class="btn-outline hidden">Cancelar Edición</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Productos, Costo FIFO y Cruce con Ventas Importadas</h2>
+            <p class="card-subtitle">Compara el costo unitario FIFO contra las unidades e importes importados desde el archivo.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th>Receta / Tipo</th>
+                <th class="text-right">Costo FIFO</th>
+                <th class="text-right">Unid. Excel</th>
+                <th class="text-right">Venta Excel</th>
+                <th class="text-right">CMV Estimado</th>
+                <th class="text-center">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3) GASTOS -->
+    <section id="view-expenses" class="hidden grid-sidebar">
+      <div class="stack">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 12px;">Registrar Gasto</h2>
+          <form onsubmit="return registerExpense(event);" class="stack-sm">
+            <div>
+              <label class="field-label">Fecha</label>
+              <input type="date" id="expDateInput" required class="input-ctrl">
+            </div>
+            <div>
+              <label class="field-label">Categoría</label>
+              <select id="expCategorySelect" required class="input-ctrl"></select>
+            </div>
+            <div>
+              <label class="field-label">Descripción</label>
+              <input type="text" id="expDescInput" required placeholder="Ej: Vasos descartables, lavandina, contador">
+            </div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label">Monto (ARS)</label>
+                <input type="number" id="expAmountInput" required min="0.01" step="0.01">
+              </div>
+              <div>
+                <label class="field-label">Forma de Pago</label>
+                <select id="expPaymentSelect" class="input-ctrl">
+                  <option value="Transferencia">Transferencia</option>
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Tarjeta">Tarjeta</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Guardar Gasto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" id="expCatFormTitle" style="margin-bottom: 12px;">Categorías de Gasto</h2>
+          <form onsubmit="return saveExpenseCategory(event);" class="stack-sm">
+            <input type="hidden" id="editExpCatId">
+            <div>
+              <label class="field-label">Nombre de Categoría</label>
+              <input type="text" id="expCatNameInput" required placeholder="Ej: Insumos, Limpieza, Impuestos">
+            </div>
+            <button type="submit" id="expCatSubmitBtn" class="btn-stone">Agregar Categoría</button>
+            <button type="button" id="expCatCancelBtn" onclick="resetExpenseCategoryForm()" class="btn-outline hidden">Cancelar</button>
+          </form>
+          <div class="table-wrap" style="margin-top: 12px; max-height: 220px;">
+            <table>
+              <thead><tr><th>Categoría</th><th class="text-center">Acciones</th></tr></thead>
+              <tbody id="expenseCategoriesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Gastos Registrados</h2>
+            <p class="card-subtitle">Se agrupan por categoría en el Estado de Resultados (P&amp;L).</p>
+          </div>
+          <select id="expMonthFilter" onchange="renderExpensesView()" class="input-ctrl" style="width: auto;">
+            <option value="ALL">Todos los períodos</option>
+          </select>
+        </div>
+        <div class="kpi-grid-4">
+          <div class="kpi-card" style="background:#fafaf9;"><p style="font-size:10px;font-weight:700;color:#78716c;">TOTAL</p><p id="kpiExpTotal" class="text-red" style="font-size:16px;font-weight:800;">$ 0,00</p></div>
+          <div class="kpi-card" style="background:#fafaf9;"><p style="font-size:10px;font-weight:700;color:#78716c;">EFECTIVO</p><p id="kpiExpCash" style="font-size:16px;font-weight:800;">$ 0,00</p></div>
+          <div class="kpi-card" style="background:#fafaf9;"><p style="font-size:10px;font-weight:700;color:#78716c;">TRANSFERENCIA</p><p id="kpiExpTransfer" style="font-size:16px;font-weight:800;">$ 0,00</p></div>
+          <div class="kpi-card" style="background:#fafaf9;"><p style="font-size:10px;font-weight:700;color:#78716c;">TARJETA</p><p id="kpiExpCard" style="font-size:16px;font-weight:800;">$ 0,00</p></div>
+        </div>
+        <div class="table-wrap" style="max-height: 460px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Categoría</th>
+                <th>Descripción</th>
+                <th>Pago</th>
+                <th class="text-right">Monto</th>
+                <th class="text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="expensesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4) BALANCE Y P&L -->
+    <section id="view-finance" class="hidden stack">
+      <div class="card" style="background: #fafaf9; border: 1px solid #d6d3d1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div style="min-width: 240px;">
+          <label for="pnlMonthSelect" class="field-label">📅 Período de Análisis:</label>
+          <select id="pnlMonthSelect" onchange="renderFinance()" class="input-ctrl" style="font-weight: 600;">
+            <option value="ALL">Histórico Acumulado</option>
+          </select>
+        </div>
+        <div style="text-align: right; background: #fff; padding: 10px 18px; border-radius: 8px; border: 1px solid #e7e5e4;">
+          <span style="font-size: 11px; color: #78716c; text-transform: uppercase; font-weight: 700; display: block;">Resultado Neto</span>
+          <strong id="pnlHeaderNetBadge" style="font-size: 20px;" class="text-green">$ 0,00</strong>
+        </div>
+      </div>
+
+      <div class="kpi-grid-5" style="margin-bottom: 0;">
+        <div class="kpi-card"><p style="font-size:11px;font-weight:700;color:#78716c;">VENTAS EXCEL</p><p id="kpiRevenue" style="font-size:18px;font-weight:800;">$ 0,00</p></div>
+        <div class="kpi-card"><p style="font-size:11px;font-weight:700;color:#78716c;">CMV FIFO</p><p id="kpiCogs" class="text-amber" style="font-size:18px;font-weight:800;">$ 0,00</p></div>
+        <div class="kpi-card"><p style="font-size:11px;font-weight:700;color:#78716c;">DESPERDICIOS</p><p id="kpiWaste" class="text-red" style="font-size:18px;font-weight:800;">$ 0,00</p></div>
+        <div class="kpi-card"><p style="font-size:11px;font-weight:700;color:#78716c;">GASTOS (CAT.)</p><p id="kpiExpenses" class="text-red" style="font-size:18px;font-weight:800;">$ 0,00</p></div>
+        <div class="kpi-card"><p style="font-size:11px;font-weight:700;color:#78716c;">COSTOS FIJOS</p><p id="kpiFixed" class="text-red" style="font-size:18px;font-weight:800;">$ 0,00</p></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom: 12px;">Estado de Resultados <span id="pnlSubtitlePeriod" class="text-muted" style="font-weight:400;"></span></h2>
+          <table>
+            <tbody>
+              <tr><td style="font-weight:600;">Ventas Importadas (Excel/CSV)</td><td id="pnlSales" class="text-right" style="font-weight:700;">$ 0,00</td></tr>
+              <tr><td class="text-muted">(-) CMV FIFO Cruzado por Producto</td><td id="pnlCogs" class="text-right text-red">$ 0,00</td></tr>
+              <tr style="background:#fafaf9;font-weight:700;"><td>(=) Margen Bruto</td><td id="pnlGross" class="text-right">$ 0,00</td></tr>
+              <tr><td class="text-muted">(-) Desperdicios</td><td id="pnlWaste" class="text-right text-red">$ 0,00</td></tr>
+              <tr><td class="text-muted">(-) Costos Fijos</td><td id="pnlFixed" class="text-right text-red">$ 0,00</td></tr>
+              <tr style="background:#fff5f5;font-weight:700;"><td>(-) Total Gastos por Categoría</td><td id="pnlExpensesTotal" class="text-right text-red">$ 0,00</td></tr>
+            </tbody>
+            <tbody id="pnlExpenseCategoriesBody"></tbody>
+            <tbody>
+              <tr style="background:#fffbeb;font-weight:800;font-size:15px;"><td>(=) Utilidad Neta</td><td id="pnlNet" class="text-right">$ 0,00</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom: 12px;">Balance General</h2>
+            <div class="balance-asset">
+              <div class="bal-line"><span>Caja / Ventas Acumuladas:</span><strong id="balCash">$ 0,00</strong></div>
+              <div class="bal-line"><span>Inventario FIFO:</span><strong id="balInventory">$ 0,00</strong></div>
+              <div class="bal-line" style="border-top:1px solid #a7f3d0;padding-top:6px;font-weight:800;"><span>Total Activo:</span><span id="balTotalAssets">$ 0,00</span></div>
+            </div>
+            <div class="balance-equity">
+              <div class="bal-line"><span>Capital Compras:</span><strong id="balCapital">$ 0,00</strong></div>
+              <div class="bal-line"><span>Resultado Acumulado:</span><strong id="balRetained">$ 0,00</strong></div>
+              <div class="bal-line" style="border-top:1px solid #d6d3d1;padding-top:6px;font-weight:800;"><span>Total PN:</span><span id="balTotalEquity">$ 0,00</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom: 12px;">Costos Fijos Mensuales</h2>
+            <form onsubmit="return addFixedCost(event);" class="stack-sm" style="margin-bottom: 12px;">
+              <input type="text" id="fixedName" required placeholder="Concepto (ej: Alquiler)">
+              <input type="number" id="fixedAmount" required min="1" step="0.01" placeholder="Monto ARS">
+              <button type="submit" class="btn-stone">Agregar Costo Fijo</button>
+            </form>
+            <div class="table-wrap" style="max-height: 180px;">
+              <table><tbody id="fixedCostsBody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom: 12px;">📈 Evolución Histórica Mensual</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th class="text-right">Ventas</th>
+                <th class="text-right">CMV</th>
+                <th class="text-right">Margen Bruto</th>
+                <th class="text-right">Desperdicios</th>
+                <th class="text-right">Gastos</th>
+                <th class="text-right">Fijos</th>
+                <th class="text-right">Neto</th>
+              </tr>
+            </thead>
+            <tbody id="evolutionTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5) VENTAS SUBIDAS (CHECK) -->
+    <section id="view-sales" class="hidden stack">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Registro de Ventas Subidas (Chequeo)</h2>
+            <p class="card-subtitle">Historial acumulado de todos los archivos importados, ordenado cronológicamente por fecha y hora.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="salesSearchInput" oninput="renderSalesTab()" placeholder="Buscar producto o archivo..." class="input-ctrl" style="width:220px;">
+            <span class="badge badge-amber" id="salesTabCountBadge">0 registros</span>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height: 540px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Id. Venta</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th class="text-right">Cant.</th>
+                <th class="text-right">Total (ARS)</th>
+                <th>Archivo</th>
+                <th class="text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="uploadedSalesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'cafeteria_gestion_v10_db';
+    const GIT_CFG_KEY = 'cafeteria_git_export_cfg_v10_4';
+    const DEFAULT_GIT_CFG = {
+      gistId: '170129f3edd1e0266cf2f6a3ee8155e4',
+      gistFileName: 'db.json',
+      owner: 'salentocafeteria-jpg',
+      repo: 'Cafeteria-control-POS',
+      path: 'data/db.json',
+      branch: 'main',
+      token: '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'
+    };
+
+    const defaultData = {
+      ingredients: [
+        { id: 'ing_cafe', name: 'Café en Grano', unit: 'g', minStock: 300 },
+        { id: 'ing_leche', name: 'Leche Entera', unit: 'ml', minStock: 2000 }
+      ],
+      products: [
+        { id: 'prod_espresso', name: 'Café Espresso (20g)', price: 2500, type: 'recipe', recipe: [{ ingredientId: 'ing_cafe', qty: 20 }] },
+        { id: 'prod_latte', name: 'Café con Leche / Latte', price: 3400, type: 'recipe', recipe: [{ ingredientId: 'ing_cafe', qty: 20 }, { ingredientId: 'ing_leche', qty: 180 }] },
+        { id: 'prod_medialuna', name: 'Medialuna de Manteca', price: 1800, type: 'unit', minStock: 5, recipe: [] }
+      ],
+      batches: [],
+      wastes: [],
+      fixedCosts: [
+        { id: 'fc1', name: 'Alquiler Local', amount: 450000 },
+        { id: 'fc2', name: 'Servicios', amount: 65000 }
+      ],
+      expenseCategories: [
+        { id: 'ec_insumos', name: 'Insumos y Descartables' },
+        { id: 'ec_limpieza', name: 'Limpieza y Mantenimiento' },
+        { id: 'ec_impuestos', name: 'Impuestos y Servicios' },
+        { id: 'ec_admin', name: 'Administración y Varios' }
+      ],
+      expenses: [],
+      importedSales: [],
+      lastImportFileName: ''
+    };
+
+    let state = structuredClone(defaultData);
+    let autoSyncTimer = null;
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const formatARS = num => {
+      const n = Number(num || 0);
+      const sign = n < 0 ? '-' : '';
+      const [intPart, decPart] = Math.abs(n).toFixed(2).split('.');
+      return `${sign}$ ${intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decPart}`;
+    };
+    const nowStr = () => {
+      const d = new Date();
+      return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    };
+    const getTodayInputStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+    const getNowDateTimeLocalStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    };
+    const formatDateTimeLocalToDisplay = val => {
+      if (!val) return nowStr();
+      const [datePart, timePart = '00:00'] = String(val).split('T');
+      const [y, m, d] = datePart.split('-');
+      return `${d}/${m}/${y} ${timePart.slice(0, 5)}`;
+    };
+    const parseDisplayDateTimeToMs = str => {
+      if (!str) return 0;
+      const s = String(str).trim();
+      // ISO datetime-local or YYYY-MM-DD HH:MM
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const clean = s.replace(' ', 'T');
+        const dt = new Date(clean.length === 10 ? `${clean}T00:00:00` : clean);
+        return Number.isNaN(dt.getTime()) ? 0 : dt.getTime();
+      }
+      // DD/MM/YYYY HH:MM
+      const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+      if (m) {
+        const dt = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0));
+        return dt.getTime();
+      }
+      const fallback = new Date(s);
+      return Number.isNaN(fallback.getTime()) ? 0 : fallback.getTime();
+    };
+
+    function normalizeDateToDMY(val) {
+      if (!val) return getTodayInputStr().split('-').reverse().join('/');
+      if (typeof val === 'number') {
+        const dt = new Date((val - 25569) * 86400 * 1000);
+        return `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+      }
+      const s = String(val).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [y, m, d] = s.slice(0, 10).split('-');
+        return `${d}/${m}/${y}`;
+      }
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)) {
+        const [d, m, y] = s.slice(0, 10).split('/');
+        return `${pad2(Number(d))}/${pad2(Number(m))}/${y}`;
+      }
+      return s;
+    }
+
+    function extractYearMonth(dateStr) {
+      if (!dateStr) return '';
+      const d = dateStr.split(' ')[0];
+      if (d.includes('/')) {
+        const p = d.split('/');
+        if (p.length === 3) return `${p[2]}-${p[1]}`;
+      }
+      if (d.includes('-')) {
+        const p = d.split('-');
+        if (p.length === 3) return `${p[0]}-${p[1]}`;
+      }
+      return '';
+    }
+
+    function formatYearMonthName(ym) {
+      if (!ym || ym === 'ALL') return 'Histórico Acumulado';
+      const [y, m] = ym.split('-');
+      const months = { '01':'Enero','02':'Febrero','03':'Marzo','04':'Abril','05':'Mayo','06':'Junio','07':'Julio','08':'Agosto','09':'Septiembre','10':'Octubre','11':'Noviembre','12':'Diciembre' };
+      return `${months[m] || m} ${y}`;
+    }
+
+    function ensureIntegrity() {
+      if (!state || typeof state !== 'object') state = structuredClone(defaultData);
+      state.ingredients ??= [];
+      state.products ??= [];
+      state.batches ??= [];
+      state.wastes ??= [];
+      state.fixedCosts ??= [];
+      if (!state.expenseCategories?.length) state.expenseCategories = structuredClone(defaultData.expenseCategories);
+      state.expenses ??= [];
+      state.importedSales ??= [];
+    }
+
+    function setSyncBadge(text) {
+      const badge = document.getElementById('gitAutoSyncBadge');
+      if (badge) badge.textContent = text;
+    }
+
+    function saveState(skipRemote = false) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (!skipRemote) scheduleAutoPush();
+    }
+
+    function scheduleAutoPush() {
+      const cfg = getGitConfig();
+      if (!cfg.token) {
+        setSyncBadge('🟡 Local (cargá Token en Git para auto-subir)');
+        return;
+      }
+      setSyncBadge('⏳ Guardando en GitHub...');
+      clearTimeout(autoSyncTimer);
+      autoSyncTimer = setTimeout(() => pushBackupToGitHub(true), 1200);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cafeteria_gestion_v9_db');
+        if (raw) state = JSON.parse(raw);
+      } catch (e) {}
+      ensureIntegrity();
+    }
+
+    function switchTab(tab) {
+      ['stock', 'products', 'expenses', 'finance', 'sales'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === tab);
+      });
+      renderAll();
+    }
+
+    /* ===== IMPORTACIÓN EXCEL / CSV DE VENTAS ===== */
+    function parseNumberAR(val) {
+      if (typeof val === 'number') return val;
+      let s = String(val ?? '0').trim().replace(/\$/g, '').replace(/\s+/g, '');
+      if (s.includes(',') && s.includes('.')) s = s.replace(/\./g, '').replace(',', '.');
+      else if (s.includes(',')) s = s.replace(',', '.');
+      const n = parseFloat(s);
+      return Number.isNaN(n) ? 0 : n;
+    }
+
+    function parseFudoWorkbook(wb) {
+      const out = [];
+      const dateBySaleId = {};
+      if (wb.Sheets['Ventas']) {
+        const vRows = XLSX.utils.sheet_to_json(wb.Sheets['Ventas'], { header: 1, defval: '' });
+        const headerIdx = vRows.findIndex(r => String(r[0]).trim() === 'Id');
+        if (headerIdx !== -1) {
+          for (let i = headerIdx + 1; i < vRows.length; i++) {
+            const sid = String(vRows[i][0] || '').trim();
+            const fch = String(vRows[i][1] || '').trim();
+            if (sid) dateBySaleId[sid] = normalizeDateToDMY(fch);
+          }
+        }
+      }
+      if (wb.Sheets['Adiciones']) {
+        const adRows = XLSX.utils.sheet_to_json(wb.Sheets['Adiciones'], { defval: '' });
+        adRows.forEach((row, i) => {
+          const cancelada = String(row['Cancelada'] || '').trim().toLowerCase();
+          if (cancelada === 'si' || cancelada === 'sí') return;
+          const prod = String(row['Producto'] || '').trim();
+          if (!prod) return;
+          const sid = String(row['Id. Venta'] || '').trim();
+          const rawCreation = String(row['Creación'] || '').trim();
+          const baseDate = dateBySaleId[sid] || normalizeDateToDMY(rawCreation.slice(0, 10));
+          const timeMatch = rawCreation.match(/(\d{1,2}:\d{2})/);
+          const dt = timeMatch ? `${baseDate} ${timeMatch[1]}` : baseDate;
+          out.push({
+            id: `fudo_${sid}_${i}`,
+            saleId: sid,
+            date: dt,
+            ts: parseDisplayDateTimeToMs(dt),
+            category: String(row['Categoría'] || '').trim(),
+            productName: prod,
+            qty: parseNumberAR(row['Cantidad']) || 1,
+            total: parseNumberAR(row['Precio']),
+            fudoCost: parseNumberAR(row['Costo total'])
+          });
+        });
+        return out;
+      }
+      if (wb.Sheets['Productos']) {
+        const pRows = XLSX.utils.sheet_to_json(wb.Sheets['Productos'], { defval: '' });
+        const todayDmy = getTodayInputStr().split('-').reverse().join('/');
+        pRows.forEach((pr, j) => {
+          const name = String(pr['Nombre'] || '').trim();
+          if (!name) return;
+          out.push({
+            id: `fudo_p_${j}`,
+            date: todayDmy,
+            category: String(pr['Categoría'] || '').trim(),
+            productName: name,
+            qty: parseNumberAR(pr['Cantidad']) || 1,
+            total: parseNumberAR(pr['Total ($)']),
+            fudoCost: 0
+          });
+        });
+      }
+      return out;
+    }
+
+    function rowsToImportedSales(rows) {
+      const out = [];
+      const fallbackDate = getTodayInputStr().split('-').reverse().join('/');
+      rows.forEach((r, i) => {
+        let prod = '', qty = 1, total = 0, dateVal = '';
+        for (const [k, v] of Object.entries(r)) {
+          const kl = k.toLowerCase();
+          if (!prod && (kl.includes('prod') || kl.includes('item') || kl.includes('articulo') || kl.includes('nombre'))) prod = String(v || '').trim();
+          if (kl.includes('cant') || kl.includes('qty') || kl.includes('unid')) qty = parseNumberAR(v) || 1;
+          if (kl.includes('total') || kl.includes('importe') || kl.includes('monto') || kl.includes('venta')) total = parseNumberAR(v);
+          if (!dateVal && (kl.includes('fecha') || kl.includes('date'))) dateVal = normalizeDateToDMY(v);
+        }
+        if (prod) {
+          out.push({ id: `imp_${i}_${Date.now()}`, date: dateVal || fallbackDate, productName: prod, qty, total });
+        }
+      });
+      return out;
+    }
+
+    function handleSalesFileUpload(evt) {
+      const file = evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        let rows = [], parsed = [];
+        try {
+          if (window.XLSX) {
+            const wb = XLSX.read(e.target.result, { type: 'array' });
+            if (wb.Sheets['Adiciones'] || wb.Sheets['Productos']) {
+              parsed = parseFudoWorkbook(wb);
+            } else {
+              rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+            }
+          } else {
+            const text = new TextDecoder('utf-8').decode(new Uint8Array(e.target.result));
+            const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+            const sep = lines[0].includes(';') ? ';' : ',';
+            const headers = lines[0].split(sep).map(h => h.replace(/^"|"$/g, '').trim());
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].split(sep);
+              const obj = {};
+              headers.forEach((h, j) => { obj[h] = (cols[j] || '').replace(/^"|"$/g, '').trim(); });
+              rows.push(obj);
+            }
+          }
+          if (!parsed.length) parsed = rowsToImportedSales(rows);
+          if (!parsed.length) return alert('No se detectaron filas válidas.');
+          const batchStamp = Date.now();
+          parsed.forEach((row, idx) => {
+            if (!row.id || state.importedSales.some(x => x.id === row.id)) {
+              row.id = `imp_${batchStamp}_${idx}`;
+            }
+            if (!row.sourceFile) row.sourceFile = file.name;
+            if (!row.ts) row.ts = parseDisplayDateTimeToMs(row.date);
+          });
+          state.importedSales.push(...parsed);
+          state.importedSales.sort((a, b) => (a.ts ?? parseDisplayDateTimeToMs(a.date)) - (b.ts ?? parseDisplayDateTimeToMs(b.date)));
+          state.lastImportFileName = file.name;
+          saveState();
+          renderAll();
+          const missing = detectUnregisteredProducts(parsed);
+          if (missing.length > 0) {
+            openUnregisteredModal(missing);
+          } else {
+            alert(`✅ Se importaron ${parsed.length} filas de ventas desde ${file.name}. Todos los productos ya estaban registrados.`);
+          }
+        } catch (err) {
+          alert(`❌ Error al leer el archivo: ${err.message}`);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function clearImportedSales() {
+      if (!confirm('¿Borrar todas las ventas importadas?')) return;
+      state.importedSales = [];
+      state.lastImportFileName = '';
+      saveState();
+      renderAll();
+    }
+
+    let pendingUnregisteredProducts = [];
+
+    function detectUnregisteredProducts(salesRows) {
+      const existing = new Set(state.products.map(p => String(p.name || '').trim().toLowerCase()));
+      const map = new Map();
+      salesRows.forEach(s => {
+        const rawName = String(s.productName || '').trim();
+        if (!rawName) return;
+        const key = rawName.toLowerCase();
+        if (existing.has(key)) return;
+        if (!map.has(key)) {
+          map.set(key, { name: rawName, qty: 0, total: 0 });
+        }
+        const entry = map.get(key);
+        entry.qty += Number(s.qty || 0);
+        entry.total += Number(s.total || 0);
+      });
+      return [...map.values()].map(item => ({
+        name: item.name,
+        qty: item.qty,
+        avgPrice: item.qty > 0 ? Math.round((item.total / item.qty) * 100) / 100 : 0
+      }));
+    }
+
+    function openUnregisteredModal(items) {
+      pendingUnregisteredProducts = items;
+      const tbody = document.getElementById('unregisteredProductsBody');
+      tbody.innerHTML = items.map((item, idx) => `
+        <tr>
+          <td class="text-center"><input type="checkbox" class="unreg-check" data-idx="${idx}" checked></td>
+          <td style="font-weight: 700;">${item.name}</td>
+          <td class="text-right">${item.qty}</td>
+          <td class="text-right">${formatARS(item.avgPrice)}</td>
+        </tr>
+      `).join('');
+      const selAll = document.getElementById('unregSelectAll');
+      if (selAll) selAll.checked = true;
+      document.getElementById('unregisteredProductsModal').classList.remove('hidden');
+    }
+
+    function toggleAllUnregistered(checked) {
+      document.querySelectorAll('.unreg-check').forEach(cb => { cb.checked = checked; });
+    }
+
+    function closeUnregisteredModal() {
+      document.getElementById('unregisteredProductsModal').classList.add('hidden');
+      pendingUnregisteredProducts = [];
+    }
+
+    function addSelectedUnregisteredProducts() {
+      const checks = [...document.querySelectorAll('.unreg-check:checked')];
+      if (!checks.length) {
+        closeUnregisteredModal();
+        return;
+      }
+      const existing = new Set(state.products.map(p => String(p.name || '').trim().toLowerCase()));
+      let added = 0;
+      checks.forEach(cb => {
+        const idx = Number(cb.dataset.idx);
+        const item = pendingUnregisteredProducts[idx];
+        if (!item) return;
+        const key = item.name.trim().toLowerCase();
+        if (existing.has(key)) return;
+        state.products.push({
+          id: `prod_${Date.now()}_${idx}`,
+          name: item.name,
+          price: item.avgPrice || 0,
+          type: 'recipe',
+          minStock: 5,
+          recipe: []
+        });
+        existing.add(key);
+        added++;
+      });
+      if (added > 0) {
+        saveState();
+        renderAll();
+        switchTab('products');
+      }
+      closeUnregisteredModal();
+      alert(`✅ Se agregaron ${added} producto(s). Ya podés editarlos en la pestaña Productos y Costos para asignarles ingredientes o cambiarlos a unidad directa.`);
+    }
+
+    /* ===== FIFO ===== */
+    function getSortedBatches(itemType, itemId, onlyPositive = true) {
+      return state.batches
+        .filter(b => b.itemType === itemType && b.itemId === itemId && (!onlyPositive || b.remainingQty > 0))
+        .sort((a, b) => (a.ts ?? parseDisplayDateTimeToMs(a.date)) - (b.ts ?? parseDisplayDateTimeToMs(b.date)));
+    }
+
+    function getFifoUnitCost(itemType, itemId, neededQty = 1) {
+      const batches = getSortedBatches(itemType, itemId, true);
+      if (!batches.length) return 0;
+      let rem = neededQty, cost = 0;
+      for (let i = 0; i < batches.length && rem > 0; i++) {
+        const take = Math.min(batches[i].remainingQty, rem);
+        cost += take * batches[i].unitCost;
+        rem -= take;
+      }
+      if (rem > 0) cost += rem * batches[batches.length - 1].unitCost;
+      return cost;
+    }
+
+    const normalizeBrandKey = b => (b || '').trim().toLowerCase();
+    const formatBrandLabel = b => (b || '').trim() || 'Sin marca';
+
+    function getAvailableStockByBrand(itemType, itemId) {
+      const map = new Map();
+      state.batches
+        .filter(b => b.itemType === itemType && b.itemId === itemId && b.remainingQty > 0)
+        .forEach(b => {
+          const key = normalizeBrandKey(b.brand);
+          const label = formatBrandLabel(b.brand);
+          if (!map.has(key)) map.set(key, { key, label, qty: 0, value: 0 });
+          const entry = map.get(key);
+          entry.qty = Number((entry.qty + b.remainingQty).toFixed(4));
+          entry.value = Number((entry.value + b.remainingQty * b.unitCost).toFixed(4));
+        });
+      return [...map.values()];
+    }
+
+    function consumeFifoStock(itemType, itemId, qty, atMs = null, brandKey = null) {
+      const allBatches = getSortedBatches(itemType, itemId, true);
+      const brandFiltered = brandKey !== null
+        ? allBatches.filter(b => normalizeBrandKey(b.brand) === brandKey)
+        : allBatches;
+      const eligible = atMs ? brandFiltered.filter(b => (b.ts ?? parseDisplayDateTimeToMs(b.date)) <= atMs) : brandFiltered;
+      const pool = eligible.length ? eligible : brandFiltered;
+      let rem = qty, cost = 0;
+      for (let i = 0; i < pool.length && rem > 0; i++) {
+        const take = Math.min(pool[i].remainingQty, rem);
+        pool[i].remainingQty = Number((pool[i].remainingQty - take).toFixed(4));
+        cost += take * pool[i].unitCost;
+        rem = Number((rem - take).toFixed(4));
+      }
+      return cost;
+    }
+
+    function getProductFifoCost(p) {
+      if (p.type === 'unit') return getFifoUnitCost('product', p.id, 1);
+      return (p.recipe || []).reduce((acc, r) => acc + getFifoUnitCost('ingredient', r.ingredientId, r.qty), 0);
+    }
+
+    function getItemName(type, id) {
+      const list = type === 'ingredient' ? state.ingredients : state.products;
+      return list.find(x => x.id === id)?.name || id;
+    }
+
+    /* ===== STOCK UI ===== */
+    function toggleStockElementKindUI() {
+      const kind = document.getElementById('stockElementKind').value;
+      document.getElementById('stockUnitFieldsRow').classList.toggle('hidden', kind !== 'ingredient');
+      document.getElementById('stockProductPriceRow').classList.toggle('hidden', kind !== 'product_unit');
+    }
+    function saveStockElement(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editStockElementId').value;
+      const kind = document.getElementById('stockElementKind').value;
+      const name = document.getElementById('ingName').value.trim();
+      if (kind === 'ingredient') {
+        const unit = document.getElementById('ingUnit').value;
+        const minStock = parseFloat(document.getElementById('ingMinStock').value) || 0;
+        if (editId) {
+          const item = state.ingredients.find(x => x.id === editId);
+          if (item) Object.assign(item, { name, unit, minStock });
+        } else {
+          state.ingredients.push({ id: `ing_${Date.now()}`, name, unit, minStock });
+        }
+      } else {
+        const minStock = parseFloat(document.getElementById('stockProdMin').value) || 5;
+        if (editId) {
+          const item = state.products.find(x => x.id === editId);
+          if (item) Object.assign(item, { name, minStock });
+        } else {
+          state.products.push({ id: `prod_${Date.now()}`, name, price: 0, type: 'unit', minStock, recipe: [] });
+        }
+      }
+      saveState(); resetStockElementForm(); renderAll(); return false;
+    }
+    function editStockElement(kind, id) {
+      document.getElementById('editStockElementId').value = id;
+      document.getElementById('stockElementKind').value = kind;
+      document.getElementById('stockElementFormTitle').textContent = 'Editar Elemento Stock';
+      document.getElementById('stockElementSubmitBtn').textContent = 'Actualizar';
+      document.getElementById('stockElementCancelBtn').classList.remove('hidden');
+      toggleStockElementKindUI();
+      if (kind === 'ingredient') {
+        const ing = state.ingredients.find(x => x.id === id);
+        if (ing) {
+          document.getElementById('ingName').value = ing.name;
+          document.getElementById('ingUnit').value = ing.unit;
+          document.getElementById('ingMinStock').value = ing.minStock;
+        }
+      } else {
+        const p = state.products.find(x => x.id === id);
+        if (p) {
+          document.getElementById('ingName').value = p.name;
+          document.getElementById('stockProdMin').value = p.minStock || 5;
+        }
+      }
+    }
+    function resetStockElementForm() {
+      document.getElementById('editStockElementId').value = '';
+      document.getElementById('stockElementFormTitle').textContent = 'Agregar Elemento Stock';
+      document.getElementById('stockElementSubmitBtn').textContent = 'Crear Elemento';
+      document.getElementById('stockElementCancelBtn').classList.add('hidden');
+      document.getElementById('ingName').value = '';
+      toggleStockElementKindUI();
+    }
+    function registerPurchase(e) {
+      e.preventDefault();
+      const [itemType, itemId] = document.getElementById('purchaseItemSelect').value.split('|');
+      const brand = (document.getElementById('purchaseBrand').value || '').trim();
+      const qty = parseFloat(document.getElementById('purchaseQty').value);
+      const totalCost = parseFloat(document.getElementById('purchaseTotalCost').value);
+      const dtLocal = document.getElementById('purchaseDateTime').value || getNowDateTimeLocalStr();
+      const displayDate = formatDateTimeLocalToDisplay(dtLocal);
+      const ts = parseDisplayDateTimeToMs(dtLocal);
+      state.batches.push({
+        id: `b_${Date.now()}`,
+        itemType,
+        itemId,
+        brand,
+        initialQty: qty,
+        remainingQty: qty,
+        totalCost,
+        unitCost: totalCost / qty,
+        date: displayDate,
+        ts
+      });
+      state.batches.sort((a, b) => (a.ts ?? parseDisplayDateTimeToMs(a.date)) - (b.ts ?? parseDisplayDateTimeToMs(b.date)));
+      saveState();
+      document.getElementById('purchaseBrand').value = '';
+      document.getElementById('purchaseQty').value = '';
+      document.getElementById('purchaseTotalCost').value = '';
+      document.getElementById('purchaseDateTime').value = getNowDateTimeLocalStr();
+      renderAll();
+      return false;
+    }
+    function syncWasteBrandOptions(preferredKey = null) {
+      const selVal = document.getElementById('wasteItemSelect')?.value || '';
+      const brandSel = document.getElementById('wasteBrandSelect');
+      const hint = document.getElementById('wasteBrandStockHint');
+      if (!selVal || !brandSel) return;
+      const [itemType, itemId] = selVal.split('|');
+      const brands = getAvailableStockByBrand(itemType, itemId);
+      if (!brands.length) {
+        brandSel.innerHTML = '<option value="">Sin stock disponible</option>';
+        brandSel.disabled = true;
+        if (hint) hint.textContent = 'Stock real disponible: 0 (no se puede registrar merma).';
+        return;
+      }
+      brandSel.disabled = false;
+      const currentKey = preferredKey ?? brandSel.value;
+      const chosen = brands.find(b => b.key === currentKey) ? currentKey : brands[0].key;
+      brandSel.innerHTML = brands.map(b => `<option value="${b.key}" ${b.key === chosen ? 'selected' : ''}>${b.label} (${b.qty})</option>`).join('');
+      updateWasteStockHint();
+    }
+
+    function updateWasteStockHint() {
+      const selVal = document.getElementById('wasteItemSelect')?.value || '';
+      const brandKey = document.getElementById('wasteBrandSelect')?.value ?? '';
+      const hint = document.getElementById('wasteBrandStockHint');
+      const qtyInp = document.getElementById('wasteQty');
+      if (!selVal || !hint) return;
+      const [itemType, itemId] = selVal.split('|');
+      const brands = getAvailableStockByBrand(itemType, itemId);
+      const found = brands.find(b => b.key === brandKey);
+      const unit = itemType === 'ingredient'
+        ? (state.ingredients.find(i => i.id === itemId)?.unit || '')
+        : 'u';
+      if (!found || found.qty <= 0) {
+        hint.textContent = `Stock real disponible para esta marca: 0 ${unit}`;
+        if (qtyInp) qtyInp.max = '0';
+      } else {
+        hint.textContent = `Stock real disponible (${found.label}): ${found.qty} ${unit}`;
+        if (qtyInp) qtyInp.max = String(found.qty);
+      }
+    }
+
+    function registerWaste(e) {
+      e.preventDefault();
+      const [itemType, itemId] = document.getElementById('wasteItemSelect').value.split('|');
+      const brandKey = document.getElementById('wasteBrandSelect').value;
+      const qty = parseFloat(document.getElementById('wasteQty').value);
+      const reason = document.getElementById('wasteReason').value.trim();
+      const brands = getAvailableStockByBrand(itemType, itemId);
+      const found = brands.find(b => b.key === brandKey);
+      if (!found || found.qty <= 0) {
+        alert('⚠️ No hay stock disponible para la combinación de producto y marca seleccionada.');
+        return false;
+      }
+      if (!Number.isFinite(qty) || qty <= 0) {
+        alert('⚠️ Ingresá una cantidad válida mayor a 0.');
+        return false;
+      }
+      if (qty > found.qty + 1e-9) {
+        alert(`⚠️ No podés dar de baja ${qty} de "${found.label}". El stock real disponible para esa marca es ${found.qty}.`);
+        return false;
+      }
+      const cost = consumeFifoStock(itemType, itemId, qty, null, brandKey);
+      state.wastes.unshift({
+        id: `w_${Date.now()}`,
+        date: nowStr(),
+        itemType,
+        itemId,
+        brand: found.label,
+        brandKey,
+        qty,
+        reason,
+        cost
+      });
+      saveState();
+      document.getElementById('wasteQty').value = '';
+      document.getElementById('wasteReason').value = '';
+      renderAll();
+      return false;
+    }
+    function deleteWasteRecord(id) { if (!confirm('¿Eliminar desperdicio?')) return; state.wastes = state.wastes.filter(x => x.id !== id); saveState(); renderAll(); }
+    function deleteBatchRecord(id) { if (!confirm('¿Eliminar lote?')) return; state.batches = state.batches.filter(x => x.id !== id); saveState(); renderAll(); }
+    function deleteStockElement(kind, id) {
+      if (kind === 'ingredient') {
+        const ing = state.ingredients.find(x => x.id === id);
+        if (!ing) return;
+        const usedInRecipes = state.products.some(p => (p.recipe || []).some(r => r.ingredientId === id));
+        const msg = usedInRecipes
+          ? `¿Eliminar "${ing.name}"? También se quitará de las recetas que lo usen y sus lotes asociados.`
+          : `¿Eliminar el ingrediente "${ing.name}" y sus lotes asociados?`;
+        if (!confirm(msg)) return;
+        state.ingredients = state.ingredients.filter(x => x.id !== id);
+        state.products.forEach(p => {
+          if (Array.isArray(p.recipe)) {
+            p.recipe = p.recipe.filter(r => r.ingredientId !== id);
+          }
+        });
+        state.batches = state.batches.filter(b => !(b.itemType === 'ingredient' && b.itemId === id));
+      } else {
+        const prod = state.products.find(x => x.id === id);
+        if (!prod) return;
+        if (!confirm(`¿Eliminar el producto unidad "${prod.name}" y sus lotes asociados?`)) return;
+        state.products = state.products.filter(x => x.id !== id);
+        state.batches = state.batches.filter(b => !(b.itemType === 'product' && b.itemId === id));
+      }
+      if (document.getElementById('editStockElementId').value === id) resetStockElementForm();
+      saveState();
+      renderAll();
+    }
+
+    function renderStock() {
+      const pDt = document.getElementById('purchaseDateTime');
+      if (pDt && !pDt.value) pDt.value = getNowDateTimeLocalStr();
+      const opts = [
+        ...state.ingredients.map(ing => `<option value="ingredient|${ing.id}">[Ingrediente] ${ing.name}</option>`),
+        ...state.products.filter(p => p.type === 'unit').map(p => `<option value="product|${p.id}">[Producto] ${p.name}</option>`)
+      ].join('');
+      const pSel = document.getElementById('purchaseItemSelect');
+      const wSel = document.getElementById('wasteItemSelect');
+      const prevP = pSel.value;
+      const prevW = wSel.value;
+      pSel.innerHTML = opts;
+      wSel.innerHTML = opts;
+      if (prevP && [...pSel.options].some(o => o.value === prevP)) pSel.value = prevP;
+      if (prevW && [...wSel.options].some(o => o.value === prevW)) wSel.value = prevW;
+      syncWasteBrandOptions();
+
+      const formatActiveLots = active => {
+        if (!active.length) return '0';
+        const brands = [...new Set(active.map(b => (b.brand || '').trim()).filter(Boolean))];
+        return brands.length ? `${active.length} <span class="text-muted" style="font-size:11px;">(${brands.join(', ')})</span>` : String(active.length);
+      };
+
+      const ingRows = state.ingredients.map(ing => {
+        const active = state.batches.filter(b => b.itemType === 'ingredient' && b.itemId === ing.id && b.remainingQty > 0);
+        const qty = active.reduce((s, b) => s + b.remainingQty, 0);
+        const val = active.reduce((s, b) => s + b.remainingQty * b.unitCost, 0);
+        return `<tr><td style="font-weight:700;">${ing.name}</td><td>Ingrediente</td><td class="text-right ${qty <= ing.minStock ? 'text-red' : ''}">${qty} ${ing.unit}</td><td class="text-right">${formatARS(val)}</td><td>${formatActiveLots(active)}</td><td class="text-center"><button type="button" onclick="editStockElement('ingredient','${ing.id}')" class="btn-xs">✏️</button> <button type="button" onclick="deleteStockElement('ingredient','${ing.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`;
+      }).join('');
+
+      const prodRows = state.products.filter(p => p.type === 'unit').map(p => {
+        const active = state.batches.filter(b => b.itemType === 'product' && b.itemId === p.id && b.remainingQty > 0);
+        const qty = active.reduce((s, b) => s + b.remainingQty, 0);
+        const val = active.reduce((s, b) => s + b.remainingQty * b.unitCost, 0);
+        return `<tr><td style="font-weight:700;">${p.name}</td><td>Unidad</td><td class="text-right">${qty} u</td><td class="text-right">${formatARS(val)}</td><td>${formatActiveLots(active)}</td><td class="text-center"><button type="button" onclick="editStockElement('product_unit','${p.id}')" class="btn-xs">✏️</button> <button type="button" onclick="deleteStockElement('product_unit','${p.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`;
+      }).join('');
+
+      document.getElementById('stockTableBody').innerHTML = ingRows + prodRows;
+
+      document.getElementById('wasteHistoryBody').innerHTML = state.wastes.map(w =>
+        `<tr><td>${w.date}</td><td>${getItemName(w.itemType, w.itemId)}</td><td class="text-muted">${formatBrandLabel(w.brand)}</td><td class="text-right">${w.qty}</td><td>${w.reason}</td><td class="text-right text-red">${formatARS(w.cost)}</td><td class="text-center"><button type="button" onclick="deleteWasteRecord('${w.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`
+      ).join('') || '<tr><td colspan="7" class="text-center text-muted">Sin desperdicios.</td></tr>';
+
+      document.getElementById('purchasesHistoryBody').innerHTML = [...state.batches].reverse().map(b => {
+        const catLabel = b.itemType === 'ingredient' ? 'Ingrediente' : 'Producto Unidad';
+        const brandLabel = (b.brand || '').trim() || '-';
+        return `<tr><td>${b.date}</td><td>${getItemName(b.itemType, b.itemId)}</td><td class="text-muted">${brandLabel}</td><td><span class="badge ${b.itemType === 'ingredient' ? 'badge-amber' : ''}">${catLabel}</span></td><td class="text-right">${b.initialQty}</td><td class="text-right">${b.remainingQty}</td><td class="text-right">${formatARS(b.totalCost)}</td><td class="text-right">${formatARS(b.unitCost)}</td><td class="text-center"><button type="button" onclick="deleteBatchRecord('${b.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`;
+      }).join('');
+    }
+
+    /* ===== PRODUCTOS ===== */
+    function toggleProductTypeUI() {
+      const t = document.getElementById('prodType').value;
+      document.getElementById('recipeBuilder').classList.toggle('hidden', t !== 'recipe');
+      document.getElementById('unitInfoBox').classList.toggle('hidden', t !== 'unit');
+    }
+    function addRecipeRow(ingId = '', qty = '') {
+      const row = document.createElement('div');
+      row.className = 'recipe-row';
+      const opts = state.ingredients.map(i => `<option value="${i.id}" ${ingId === i.id ? 'selected' : ''}>${i.name} (${i.unit})</option>`).join('');
+      row.innerHTML = `<select class="ing-select input-ctrl">${opts}</select><input type="number" step="0.01" min="0.01" value="${qty}" required class="ing-qty"><button type="button" onclick="this.parentElement.remove()" style="background:none;border:none;color:#dc2626;font-weight:700;cursor:pointer;">✕</button>`;
+      document.getElementById('recipeRows').appendChild(row);
+    }
+    function saveProduct(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editProdId').value;
+      const name = document.getElementById('prodName').value.trim();
+      const price = parseFloat(document.getElementById('prodPrice').value) || 0;
+      const type = document.getElementById('prodType').value;
+      const recipe = type === 'recipe'
+        ? [...document.querySelectorAll('.recipe-row')].map(r => ({
+            ingredientId: r.querySelector('.ing-select').value,
+            qty: parseFloat(r.querySelector('.ing-qty').value)
+          }))
+        : [];
+      if (editId) {
+        const p = state.products.find(x => x.id === editId);
+        if (p) Object.assign(p, { name, price, type, recipe });
+      } else {
+        state.products.push({ id: `prod_${Date.now()}`, name, price, type, minStock: 5, recipe });
+      }
+      saveState(); resetProductForm(); renderAll(); return false;
+    }
+    function editProduct(id) {
+      const p = state.products.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('editProdId').value = p.id;
+      document.getElementById('prodFormTitle').textContent = 'Editar Producto';
+      document.getElementById('prodSubmitBtn').textContent = 'Actualizar Producto';
+      document.getElementById('prodCancelBtn').classList.remove('hidden');
+      document.getElementById('prodName').value = p.name;
+      document.getElementById('prodPrice').value = p.price;
+      document.getElementById('prodType').value = p.type;
+      toggleProductTypeUI();
+      document.getElementById('recipeRows').innerHTML = '';
+      (p.recipe || []).forEach(r => addRecipeRow(r.ingredientId, r.qty));
+    }
+    function resetProductForm() {
+      document.getElementById('editProdId').value = '';
+      document.getElementById('prodFormTitle').textContent = 'Nuevo Producto';
+      document.getElementById('prodSubmitBtn').textContent = 'Guardar Producto';
+      document.getElementById('prodCancelBtn').classList.add('hidden');
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('recipeRows').innerHTML = '';
+    }
+    function deleteProduct(id) { if (!confirm('¿Eliminar producto?')) return; state.products = state.products.filter(x => x.id !== id); saveState(); renderAll(); }
+
+    function getMatchedSalesMap(periodFilter) {
+      const map = {};
+      state.importedSales.forEach(s => {
+        if (periodFilter && periodFilter !== 'ALL' && extractYearMonth(s.date) !== periodFilter) return;
+        const key = String(s.productName || '').trim().toLowerCase();
+        map[key] ??= { qty: 0, revenue: 0 };
+        map[key].qty += Number(s.qty || 0);
+        map[key].revenue += Number(s.total || 0);
+      });
+      return map;
+    }
+
+    function renderProducts() {
+      const map = getMatchedSalesMap('ALL');
+      document.getElementById('productsTableBody').innerHTML = state.products.map(p => {
+        const unitCost = getProductFifoCost(p);
+        const m = map[p.name.trim().toLowerCase()] || { qty: 0, revenue: 0 };
+        const rec = p.type === 'unit' ? 'Unidad Directa' : (p.recipe || []).map(r => `${getItemName('ingredient', r.ingredientId)} (${r.qty})`).join(', ');
+        return `<tr><td style="font-weight:700;">${p.name}</td><td class="text-muted">${rec}</td><td class="text-right text-amber">${formatARS(unitCost)}</td><td class="text-right">${m.qty}</td><td class="text-right">${formatARS(m.revenue)}</td><td class="text-right text-red">${formatARS(m.qty * unitCost)}</td><td class="text-center"><button type="button" onclick="editProduct('${p.id}')" class="btn-xs">✏️</button> <button type="button" onclick="deleteProduct('${p.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`;
+      }).join('') || '<tr><td colspan="7" class="text-center text-muted">Sin productos.</td></tr>';
+    }
+
+    /* ===== GASTOS ===== */
+    const getCategoryName = id => state.expenseCategories.find(x => x.id === id)?.name || 'Sin categoría';
+    function saveExpenseCategory(e) {
+      e.preventDefault();
+      const id = document.getElementById('editExpCatId').value;
+      const name = document.getElementById('expCatNameInput').value.trim();
+      if (!name) return false;
+      if (id) {
+        const c = state.expenseCategories.find(x => x.id === id);
+        if (c) c.name = name;
+      } else {
+        state.expenseCategories.push({ id: `ec_${Date.now()}`, name });
+      }
+      saveState(); resetExpenseCategoryForm(); renderAll(); return false;
+    }
+    function editExpenseCategory(id) {
+      const c = state.expenseCategories.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('editExpCatId').value = c.id;
+      document.getElementById('expCatNameInput').value = c.name;
+      document.getElementById('expCatFormTitle').textContent = 'Editar Categoría';
+      document.getElementById('expCatSubmitBtn').textContent = 'Actualizar Categoría';
+      document.getElementById('expCatCancelBtn').classList.remove('hidden');
+    }
+    function resetExpenseCategoryForm() {
+      document.getElementById('editExpCatId').value = '';
+      document.getElementById('expCatNameInput').value = '';
+      document.getElementById('expCatFormTitle').textContent = 'Categorías de Gasto';
+      document.getElementById('expCatSubmitBtn').textContent = 'Agregar Categoría';
+      document.getElementById('expCatCancelBtn').classList.add('hidden');
+    }
+    function deleteExpenseCategory(id) {
+      if (state.expenseCategories.length <= 1) return alert('Debe quedar al menos una categoría.');
+      if (!confirm('¿Eliminar categoría?')) return;
+      state.expenseCategories = state.expenseCategories.filter(c => c.id !== id);
+      saveState(); renderAll();
+    }
+    function registerExpense(e) {
+      e.preventDefault();
+      const [y, m, d] = (document.getElementById('expDateInput').value || getTodayInputStr()).split('-');
+      state.expenses.unshift({
+        id: `exp_${Date.now()}`,
+        date: `${d}/${m}/${y}`,
+        categoryId: document.getElementById('expCategorySelect').value,
+        description: document.getElementById('expDescInput').value.trim(),
+        amount: parseFloat(document.getElementById('expAmountInput').value) || 0,
+        payment: document.getElementById('expPaymentSelect').value
+      });
+      saveState();
+      document.getElementById('expDescInput').value = '';
+      document.getElementById('expAmountInput').value = '';
+      renderAll();
+      return false;
+    }
+    function deleteExpenseRecord(id) {
+      if (!confirm('¿Eliminar gasto?')) return;
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      saveState(); renderAll();
+    }
+
+    function renderExpensesView() {
+      const dInp = document.getElementById('expDateInput');
+      if (dInp && !dInp.value) dInp.value = getTodayInputStr();
+      const cSel = document.getElementById('expCategorySelect');
+      const prevCat = cSel.value;
+      cSel.innerHTML = state.expenseCategories.map(c => `<option value="${c.id}" ${prevCat === c.id ? 'selected' : ''}>${c.name}</option>`).join('');
+      document.getElementById('expenseCategoriesBody').innerHTML = state.expenseCategories.map(c =>
+        `<tr><td style="font-weight:700;">${c.name}</td><td class="text-center"><button type="button" onclick="editExpenseCategory('${c.id}')" class="btn-xs">✏️</button> <button type="button" onclick="deleteExpenseCategory('${c.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`
+      ).join('');
+
+      const mList = [...new Set(state.expenses.map(x => extractYearMonth(x.date)).filter(Boolean))].sort().reverse();
+      const mSel = document.getElementById('expMonthFilter');
+      const curM = mSel.value || 'ALL';
+      mSel.innerHTML = `<option value="ALL">Todos los períodos</option>${mList.map(m => `<option value="${m}" ${curM === m ? 'selected' : ''}>${formatYearMonthName(m)}</option>`).join('')}`;
+
+      let tot = 0, cash = 0, trans = 0, card = 0;
+      const rows = state.expenses.filter(x => curM === 'ALL' || extractYearMonth(x.date) === curM);
+      document.getElementById('expensesTableBody').innerHTML = rows.map(x => {
+        tot += x.amount;
+        if (x.payment === 'Efectivo') cash += x.amount;
+        else if (x.payment === 'Transferencia') trans += x.amount;
+        else card += x.amount;
+        return `<tr><td>${x.date}</td><td><span class="badge badge-amber">${getCategoryName(x.categoryId)}</span></td><td>${x.description}</td><td>${x.payment}</td><td class="text-right text-red" style="font-weight:700;">${formatARS(x.amount)}</td><td class="text-center"><button type="button" onclick="deleteExpenseRecord('${x.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`;
+      }).join('') || '<tr><td colspan="6" class="text-center text-muted">Sin gastos.</td></tr>';
+
+      document.getElementById('kpiExpTotal').textContent = formatARS(tot);
+      document.getElementById('kpiExpCash').textContent = formatARS(cash);
+      document.getElementById('kpiExpTransfer').textContent = formatARS(trans);
+      document.getElementById('kpiExpCard').textContent = formatARS(card);
+    }
+
+    /* ===== BALANCE Y P&L ===== */
+    function addFixedCost(e) {
+      e.preventDefault();
+      state.fixedCosts.push({ id: `fc_${Date.now()}`, name: document.getElementById('fixedName').value.trim(), amount: parseFloat(document.getElementById('fixedAmount').value) || 0 });
+      saveState();
+      document.getElementById('fixedName').value = '';
+      document.getElementById('fixedAmount').value = '';
+      renderAll();
+      return false;
+    }
+    function deleteFixedCost(id) { state.fixedCosts = state.fixedCosts.filter(x => x.id !== id); saveState(); renderAll(); }
+
+    function renderFinance() {
+      const periods = [...new Set([
+        ...state.importedSales.map(s => extractYearMonth(s.date)),
+        ...state.expenses.map(e => extractYearMonth(e.date))
+      ].filter(Boolean))].sort().reverse();
+
+      const mSel = document.getElementById('pnlMonthSelect');
+      const selPeriod = mSel.value || 'ALL';
+      mSel.innerHTML = `<option value="ALL">Histórico Acumulado</option>${periods.map(p => `<option value="${p}" ${selPeriod === p ? 'selected' : ''}>${formatYearMonthName(p)}</option>`).join('')}`;
+      document.getElementById('pnlSubtitlePeriod').textContent = `(${formatYearMonthName(selPeriod)})`;
+
+      const inPeriod = d => selPeriod === 'ALL' || extractYearMonth(d) === selPeriod;
+      const rev = state.importedSales.filter(s => inPeriod(s.date)).reduce((a, s) => a + Number(s.total || 0), 0);
+      const matched = getMatchedSalesMap(selPeriod);
+      const cogs = state.products.reduce((a, p) => {
+        const m = matched[p.name.trim().toLowerCase()];
+        return a + (m ? m.qty * getProductFifoCost(p) : 0);
+      }, 0);
+      const waste = state.wastes.filter(w => inPeriod(w.date)).reduce((a, w) => a + Number(w.cost || 0), 0);
+
+      const expByCat = {};
+      let expTotal = 0;
+      state.expenses.filter(ex => inPeriod(ex.date)).forEach(ex => {
+        const cn = getCategoryName(ex.categoryId);
+        expByCat[cn] = (expByCat[cn] || 0) + Number(ex.amount || 0);
+        expTotal += Number(ex.amount || 0);
+      });
+
+      const monthlyFixed = state.fixedCosts.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const fixed = monthlyFixed * (selPeriod === 'ALL' ? Math.max(1, periods.length) : 1);
+      const gross = rev - cogs;
+      const net = gross - waste - fixed - expTotal;
+
+      document.getElementById('kpiRevenue').textContent = formatARS(rev);
+      document.getElementById('kpiCogs').textContent = formatARS(cogs);
+      document.getElementById('kpiWaste').textContent = formatARS(waste);
+      document.getElementById('kpiExpenses').textContent = formatARS(expTotal);
+      document.getElementById('kpiFixed').textContent = formatARS(fixed);
+      const badgeNet = document.getElementById('pnlHeaderNetBadge');
+      badgeNet.textContent = formatARS(net);
+      badgeNet.className = net >= 0 ? 'text-green' : 'text-red';
+
+      document.getElementById('pnlSales').textContent = formatARS(rev);
+      document.getElementById('pnlCogs').textContent = `- ${formatARS(cogs)}`;
+      document.getElementById('pnlGross').textContent = formatARS(gross);
+      document.getElementById('pnlWaste').textContent = `- ${formatARS(waste)}`;
+      document.getElementById('pnlFixed').textContent = `- ${formatARS(fixed)}`;
+      document.getElementById('pnlExpensesTotal').textContent = `- ${formatARS(expTotal)}`;
+      document.getElementById('pnlNet').textContent = formatARS(net);
+
+      document.getElementById('pnlExpenseCategoriesBody').innerHTML = Object.entries(expByCat).map(([cn, val]) =>
+        `<tr><td class="text-muted" style="padding-left:20px;">• ${cn}</td><td class="text-right text-red">- ${formatARS(val)}</td></tr>`
+      ).join('');
+
+      const invVal = state.batches.reduce((a, b) => a + b.remainingQty * b.unitCost, 0);
+      const cap = state.batches.reduce((a, b) => a + b.totalCost, 0);
+      const allRev = state.importedSales.reduce((a, s) => a + Number(s.total || 0), 0);
+      const allExp = state.expenses.reduce((a, e) => a + Number(e.amount || 0), 0);
+      const allWaste = state.wastes.reduce((a, w) => a + Number(w.cost || 0), 0);
+      const allM = getMatchedSalesMap('ALL');
+      const allCogs = state.products.reduce((a, p) => {
+        const m = allM[p.name.trim().toLowerCase()];
+        return a + (m ? m.qty * getProductFifoCost(p) : 0);
+      }, 0);
+      const allFixed = monthlyFixed * Math.max(1, periods.length);
+      const allNet = (allRev - allCogs) - allWaste - allExp - allFixed;
+      const cashBal = allRev - allExp - allFixed;
+
+      document.getElementById('balCash').textContent = formatARS(cashBal);
+      document.getElementById('balInventory').textContent = formatARS(invVal);
+      document.getElementById('balTotalAssets').textContent = formatARS(cashBal + invVal);
+      document.getElementById('balCapital').textContent = formatARS(cap);
+      document.getElementById('balRetained').textContent = formatARS(allNet);
+      document.getElementById('balTotalEquity').textContent = formatARS(cap + allNet);
+
+      document.getElementById('fixedCostsBody').innerHTML = state.fixedCosts.map(fc =>
+        `<tr><td>${fc.name}</td><td class="text-right text-red">${formatARS(fc.amount)}</td><td class="text-center"><button type="button" onclick="deleteFixedCost('${fc.id}')" class="btn-xs btn-xs-danger">✕</button></td></tr>`
+      ).join('');
+
+      document.getElementById('evolutionTableBody').innerHTML = periods.map(p => {
+        const pRev = state.importedSales.filter(s => extractYearMonth(s.date) === p).reduce((a, s) => a + Number(s.total || 0), 0);
+        const pExp = state.expenses.filter(e => extractYearMonth(e.date) === p).reduce((a, e) => a + Number(e.amount || 0), 0);
+        const pWaste = state.wastes.filter(w => extractYearMonth(w.date) === p).reduce((a, w) => a + Number(w.cost || 0), 0);
+        const pm = getMatchedSalesMap(p);
+        const pCogs = state.products.reduce((a, pr) => {
+          const m = pm[pr.name.trim().toLowerCase()];
+          return a + (m ? m.qty * getProductFifoCost(pr) : 0);
+        }, 0);
+        const pGross = pRev - pCogs;
+        const pNet = pGross - pWaste - pExp - monthlyFixed;
+        return `<tr><td style="font-weight:700;">${formatYearMonthName(p)}</td><td class="text-right">${formatARS(pRev)}</td><td class="text-right text-amber">${formatARS(pCogs)}</td><td class="text-right">${formatARS(pGross)}</td><td class="text-right text-red">${formatARS(pWaste)}</td><td class="text-right text-red">${formatARS(pExp)}</td><td class="text-right text-red">${formatARS(monthlyFixed)}</td><td class="text-right ${pNet >= 0 ? 'text-green' : 'text-red'}" style="font-weight:800;">${formatARS(pNet)}</td></tr>`;
+      }).join('') || '<tr><td colspan="8" class="text-center text-muted">Sin datos por período.</td></tr>';
+    }
+
+    /* ===== SINCRONIZACIÓN DIRECTA CON GITHUB ===== */
+    function getGitConfig() {
+      const cfg = { ...DEFAULT_GIT_CFG };
+      try {
+        const saved = JSON.parse(localStorage.getItem(GIT_CFG_KEY) || '{}');
+        Object.assign(cfg, saved);
+        if (!cfg.gistId) cfg.gistId = DEFAULT_GIT_CFG.gistId;
+        if (!cfg.token) cfg.token = DEFAULT_GIT_CFG.token;
+      } catch (e) {}
+      return cfg;
+    }
+    function openGitModal() {
+      const cfg = getGitConfig();
+      document.getElementById('gitGistIdInput').value = cfg.gistId || '';
+      document.getElementById('gitOwnerInput').value = cfg.owner || '';
+      document.getElementById('gitRepoInput').value = cfg.repo || '';
+      document.getElementById('gitPathInput').value = cfg.path || 'data/db.json';
+      document.getElementById('gitBranchInput').value = cfg.branch || 'main';
+      document.getElementById('gitTokenInput').value = cfg.token || '';
+      document.getElementById('gitModal').classList.remove('hidden');
+    }
+    function closeGitModal() { document.getElementById('gitModal').classList.add('hidden'); }
+
+    function pickGistFile(filesObj, preferredName = 'db.json') {
+      if (!filesObj || typeof filesObj !== 'object') return null;
+      if (filesObj[preferredName]) return filesObj[preferredName];
+      const keys = Object.keys(filesObj);
+      const jsonKey = keys.find(k => k.toLowerCase().endsWith('.json'));
+      return jsonKey ? filesObj[jsonKey] : (keys[0] ? filesObj[keys[0]] : null);
+    }
+
+    async function loadFromGitHub(silent = false) {
+      const cfg = getGitConfig();
+      setSyncBadge('⏳ Sincronizando Gist...');
+      if (cfg.gistId) {
+        try {
+          const headers = { Accept: 'application/vnd.github+json' };
+          if (cfg.token) headers.Authorization = `Bearer ${cfg.token}`;
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}?t=${Date.now()}`, { headers, cache: 'no-store' });
+          if (res.ok) {
+            const gist = await res.json();
+            const fileObj = pickGistFile(gist.files, cfg.gistFileName || 'db.json');
+            if (fileObj && fileObj.content) {
+              const data = JSON.parse(fileObj.content);
+              if (data && typeof data === 'object') {
+                state = data;
+                ensureIntegrity();
+                saveState(true);
+                renderAll();
+                setSyncBadge(cfg.token ? '🟢 Auto-Sync Gist Activo' : '🟢 Leído de Gist');
+                if (!silent) alert(`✅ Datos actualizados desde Gist (${cfg.gistId}).`);
+                return true;
+              }
+            }
+          } else if (!silent) {
+            alert(`No se pudo leer el Gist (HTTP ${res.status}).`);
+          }
+        } catch (err) {
+          if (!silent) alert(`❌ Error al conectar con el Gist: ${err.message}`);
+        }
+      }
+
+      const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${cfg.path.replace(/^\/+/, '')}?t=${Date.now()}`;
+      try {
+        const headers = cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {};
+        const res = await fetch(rawUrl, { headers, cache: 'no-store' });
+        if (!res.ok) {
+          setSyncBadge(`⚠️ Git HTTP ${res.status}`);
+          return false;
+        }
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          state = data;
+          ensureIntegrity();
+          saveState(true);
+          renderAll();
+          setSyncBadge(cfg.token ? '🟢 Auto-Sync Git Activo' : '🟢 Leído de Git');
+          return true;
+        }
+      } catch (err) {
+        setSyncBadge('⚠️ Offline / Local');
+      }
+      return false;
+    }
+
+    async function saveGitAndPushNow() {
+      const cfg = {
+        gistId: document.getElementById('gitGistIdInput').value.trim() || DEFAULT_GIT_CFG.gistId,
+        gistFileName: 'db.json',
+        owner: document.getElementById('gitOwnerInput').value.trim(),
+        repo: document.getElementById('gitRepoInput').value.trim(),
+        path: document.getElementById('gitPathInput').value.trim() || 'data/db.json',
+        branch: document.getElementById('gitBranchInput').value.trim() || 'main',
+        token: document.getElementById('gitTokenInput').value.trim()
+      };
+      localStorage.setItem(GIT_CFG_KEY, JSON.stringify(cfg));
+      await pushBackupToGitHub(false);
+    }
+
+    async function pushBackupToGitHub(silent = false) {
+      const cfg = getGitConfig();
+      const box = document.getElementById('gitStatusMessage');
+      if (!cfg.token) {
+        if (!silent && box) {
+          box.style.display = 'block';
+          box.textContent = '⚠️ Falta ingresar el GitHub Personal Access Token.';
+        }
+        return;
+      }
+      if (!silent && box) { box.style.display = 'block'; box.textContent = 'Subiendo a Gist...'; }
+      try {
+        const serialized = JSON.stringify(state, null, 2);
+        if (cfg.gistId) {
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${cfg.token}`,
+              Accept: 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              description: `CaféControl v10.6 - AutoSync ${nowStr()}`,
+              files: {
+                [cfg.gistFileName || 'db.json']: { content: serialized }
+              }
+            })
+          });
+          if (!res.ok) throw new Error(`Gist HTTP ${res.status}`);
+          setSyncBadge(`🟢 Gist Sync ${nowStr().split(' ')[1]}`);
+          if (!silent && box) box.textContent = `✅ Guardado directo en Gist (${cfg.gistId}).`;
+          return;
+        }
+
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.replace(/^\/+/, '')}`;
+        let sha = null;
+        const g = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}`, { headers: { Authorization: `Bearer ${cfg.token}` } });
+        if (g.ok) sha = (await g.json()).sha;
+        const bytes = new TextEncoder().encode(serialized);
+        const content = btoa(String.fromCharCode(...bytes));
+        const body = { message: `CaféControl v10.6 - AutoSync ${nowStr()}`, content, branch: cfg.branch, ...(sha ? { sha } : {}) };
+        const p = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (!p.ok) throw new Error(`HTTP ${p.status}`);
+        setSyncBadge(`🟢 Sincronizado ${nowStr().split(' ')[1]}`);
+        if (!silent && box) box.textContent = `✅ Guardado directo en GitHub (${cfg.path}).`;
+      } catch (err) {
+        setSyncBadge('⚠️ Error al subir a Git');
+        if (!silent && box) box.textContent = `❌ Error: ${err.message}`;
+      }
+    }
+
+    function exportLocalJsonFallback() {
+      document.getElementById('jsonRawTextarea').value = JSON.stringify(state, null, 2);
+      document.getElementById('jsonTextModal').classList.remove('hidden');
+    }
+    function downloadJsonFile() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'db.json';
+      a.click();
+    }
+    function importJsonBackup(evt) {
+      const f = evt.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          state = JSON.parse(e.target.result);
+          ensureIntegrity();
+          saveState();
+          renderAll();
+          alert('✅ JSON importado y sincronizado.');
+        } catch (err) {
+          alert('❌ JSON inválido.');
+        }
+      };
+      r.readAsText(f);
+    }
+
+    function renderAll() {
+      document.getElementById('salesImportSummary').innerHTML = state.importedSales.length
+        ? `Archivo: <strong>${state.lastImportFileName || 'cargado'}</strong> · ${state.importedSales.length} filas de ventas.`
+        : 'Sin archivo cargado aún. Columnas esperadas: <strong>Fecha</strong>, <strong>Producto</strong>, <strong>Cantidad</strong>, <strong>Total</strong>.';
+      renderStock();
+      renderProducts();
+      renderExpensesView();
+      renderFinance();
+      renderSalesTab();
+    }
+
+    function deleteUploadedSale(id) {
+      if (!confirm('¿Eliminar este registro de venta importado?')) return;
+      state.importedSales = state.importedSales.filter(x => x.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderSalesTab() {
+      const tbody = document.getElementById('uploadedSalesTableBody');
+      if (!tbody) return;
+      const q = (document.getElementById('salesSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = state.importedSales.filter(s => {
+        if (!q) return true;
+        return String(s.productName || '').toLowerCase().includes(q)
+          || String(s.sourceFile || '').toLowerCase().includes(q)
+          || String(s.saleId || '').toLowerCase().includes(q)
+          || String(s.date || '').toLowerCase().includes(q);
+      });
+      const badge = document.getElementById('salesTabCountBadge');
+      if (badge) badge.textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
+      tbody.innerHTML = [...filtered].reverse().map(s => `
+        <tr>
+          <td>${s.date || '-'}</td>
+          <td class="text-muted">${s.saleId || '-'}</td>
+          <td style="font-weight:600;">${s.productName || '-'}</td>
+          <td class="text-muted">${s.category || '-'}</td>
+          <td class="text-right">${s.qty ?? 1}</td>
+          <td class="text-right" style="font-weight:700;">${formatARS(s.total || 0)}</td>
+          <td class="text-muted">${s.sourceFile || '-'}</td>
+          <td class="text-center"><button type="button" onclick="deleteUploadedSale('${s.id}')" class="btn-xs btn-xs-danger">✕</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="8" class="text-center text-muted">Sin ventas cargadas todavía.</td></tr>';
+    }
+
+    loadState();
+    renderAll();
+    loadFromGitHub(true);
+  </script>
+</body>
+</html>
